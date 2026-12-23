@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Family album</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' blob:; img-src data: blob:; media-src blob:; base-uri 'none'; form-action 'none'">
+<style>body{background:#fcf7e9;color:#173734;font:24px/1.5 system-ui;margin:10vh auto;max-width:640px;padding:2em}button{font:inherit;padding:.5em 1em}</style>
+<h1>Family album</h1><p id="msg">Opening your invitation…</p><button onclick="location.reload()" hidden>Try again</button>
+<script>
+(async()=>{
+ const fragment=location.hash.slice(1),message=document.getElementById('msg')
+ if(!/^[A-Za-z0-9_-]{43}$/.test(fragment)){message.textContent='Please open the complete link in the original email.';return}
+ try{
+ const raw=Uint8Array.from(atob(fragment.replaceAll('-','+').replaceAll('_','/')+'='),x=>x.charCodeAt(0))
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+ async function read(id){
+  const r=await fetch('./'+id+'.bin',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+  if(!r.ok)throw Error()
+  const data=new Uint8Array(await r.arrayBuffer())
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12),additionalData:new TextEncoder().encode(id)},key,data.slice(12))
+ }
+ const page=new TextDecoder().decode(await read('album'))
+ window.workshopMedia={url:async x=>URL.createObjectURL(new Blob([await read(x.id)],{type:x.mime}))}
+ document.open();document.write(page);document.close()
+ }catch{message.textContent='Please check your connection and open the full link from the original email.';document.querySelector('button').hidden=false}
+})()
+</script></html>
